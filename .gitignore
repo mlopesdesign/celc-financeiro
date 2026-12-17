@@ -11,3 +11,9 @@ Lixeira/
 *.db-shm
 *.db-wal
 .env
+
+# Arquivos internos de trabalho (nao publicar)
+/AGENTS.md
+/ESTADO.md
+/PADRAO-ML-LOPES-DESIGN.md
+/docs/PLANO-DE-CRIACAO.md
