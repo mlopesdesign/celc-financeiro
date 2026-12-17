@@ -1,7 +1,7 @@
 import { compararVersoes } from './core/atualizador.js';
 import { criarBackup } from './core/backup.js';
 
-const MANIFESTO_GITHUB='https://github.com/mlopesdesign/celc-financeiro/releases/latest/download/latest.json';
+const MANIFESTOS_GITHUB=['https://github.com/mlopesdesign/celc-financeiro-releases/releases/latest/download/latest.json','https://github.com/mlopesdesign/celc-financeiro/releases/latest/download/latest.json'];
 const SHA256=/^[a-f0-9]{64}$/i;
 
 function bytesDoPacote(dados){
@@ -33,15 +33,21 @@ export function comandoAplicadorAtualizacao(caminhoScript){
 }
 
 function validarManifesto(atualizacao){
-  if(atualizacao?.applicationId!=='com.mllopesdesign.celcfinanceiro'||!atualizacao?.version||!atualizacao?.resourcesURL||!SHA256.test(String(atualizacao.resourcesSha256||''))||!/^https:\/\/github\.com\/mlopesdesign\/celc-financeiro\/releases\/download\/v[^/]+\/resources\.neu$/i.test(atualizacao.resourcesURL))throw Error('Manifesto incompatível.');
+  if(atualizacao?.applicationId!=='com.mllopesdesign.celcfinanceiro'||!atualizacao?.version||!atualizacao?.resourcesURL||!SHA256.test(String(atualizacao.resourcesSha256||''))||!/^https:\/\/github\.com\/mlopesdesign\/celc-financeiro(?:-releases)?\/releases\/download\/v[^/]+\/resources\.neu$/i.test(atualizacao.resourcesURL))throw Error('Manifesto incompatível.');
   return atualizacao;
 }
 
 async function consultarManifestoNativo(Neutralino){
   if(!Neutralino?.os?.execCommand)throw Error('Canal nativo indisponível.');
-  const resultado=await Neutralino.os.execCommand(`curl.exe -L --fail --silent --show-error "${MANIFESTO_GITHUB}"`);
-  if(Number(resultado.exitCode||0)!==0)throw Error(resultado.stdErr||'Falha ao consultar o canal oficial.');
-  return validarManifesto(JSON.parse(resultado.stdOut||resultado.stdout||''));
+  let ultimoErro;
+  for(const canal of MANIFESTOS_GITHUB){
+    try{
+      const resultado=await Neutralino.os.execCommand(`curl.exe -L --fail --silent --show-error "${canal}"`);
+      if(Number(resultado.exitCode||0)!==0)throw Error(resultado.stdErr||'Falha ao consultar o canal oficial.');
+      return validarManifesto(JSON.parse(resultado.stdOut||resultado.stdout||''));
+    }catch(erro){ultimoErro=erro;}
+  }
+  throw ultimoErro;
 }
 
 export async function verificarAtualizacao(Neutralino,banco,versaoAtual){
